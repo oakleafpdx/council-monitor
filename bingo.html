@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3b2d">
+<title>Portland City Council Bingo</title>
+<meta name="claude:search" content="A 4x4 bingo card to play while watching Portland City Council meetings. Tap squares as moments happen, like a councilor telling a joke or a tie vote; four in a row or four corners wins. Green and white card styled for phones, also known as a council meeting drinking-game-style bingo.">
+<meta name="description" content="An unofficial bingo card for watching Portland City Council meetings.">
+<style>
+  :root {
+    --bg: #f6f4ee;
+    --ink: #1c1f1d;
+    --muted: #5d655f;
+    --card: #ffffff;
+    --line: #d9d5c9;
+    --brand: #1f3b2d;
+    --mark: #2f6b4a;
+    --mark-ink: #ffffff;
+    --win: #c9892b;
+    --open: #efece3;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+    display: flex; justify-content: center;
+  }
+  main { width: 100%; max-width: 520px; }
+  header { text-align: center; margin-bottom: 14px; }
+  h1 { font-size: 1.45rem; margin: 0 0 4px; color: var(--brand); letter-spacing: -0.01em; }
+  .rules { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+  .card {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    background: var(--brand); padding: 6px; border-radius: 14px;
+  }
+  .sq {
+    position: relative; aspect-ratio: 1 / 1; border: 0; border-radius: 9px;
+    background: var(--card); color: var(--ink); padding: 6px 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; font: inherit; cursor: pointer; overflow: hidden;
+    transition: background-color .15s ease, transform .08s ease;
+  }
+  .sq:active { transform: scale(0.97); }
+  .sq .who { font-size: clamp(0.66rem, 2.9vw, 0.9rem); font-weight: 800; color: var(--brand); text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.1; }
+  .sq .who.anyone { font-weight: 600; color: var(--muted); font-size: clamp(0.52rem, 2.2vw, 0.7rem); }
+  .sq .txt { margin-top: 4px; font-size: clamp(0.6rem, 2.6vw, 0.82rem); line-height: 1.15; font-weight: 500; }
+  .sq.marked { background: var(--mark); color: var(--mark-ink); }
+  .sq.marked .who, .sq.marked .who.anyone { color: #ffffff; }
+  .sq.marked::after {
+    content: "\2713"; position: absolute; top: 3px; right: 6px;
+    font-size: 0.75rem; font-weight: 700; opacity: .85; pointer-events: none;
+  }
+  .sq.win { background: var(--win); color: #fff; }
+  .sq.win .who, .sq.win .who.anyone { color: #ffffff; }
+  .sq.open { background: var(--open); color: var(--muted); cursor: default; border: 1.5px dashed #b9b4a6; }
+  .sq.open .txt { font-weight: 500; font-style: italic; }
+
+  .status {
+    min-height: 1.6em; text-align: center; margin: 14px 0 10px;
+    font-weight: 700; color: var(--brand); font-size: 1.05rem;
+  }
+  .status.bingo { color: var(--win); font-size: 1.6rem; letter-spacing: 0.04em; }
+  .actions { display: flex; gap: 10px; justify-content: center; }
+  .actions button {
+    font: inherit; font-weight: 600; font-size: 0.95rem; padding: 10px 18px;
+    border-radius: 999px; border: 1.5px solid var(--brand); background: transparent; color: var(--brand); cursor: pointer;
+  }
+  .actions button.primary { background: var(--brand); color: #fff; }
+  footer { margin-top: 18px; text-align: center; font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Portland City Council Bingo</h1>
+    <p class="rules">Tap a square when it happens. Bingo = any 4 in a row (across, down or diagonal) or all 4 corners.</p>
+  </header>
+
+  <div class="card" id="card" role="grid" aria-label="Bingo card"></div>
+
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <div class="actions">
+    <button class="primary" id="share" type="button">Share</button>
+    <button id="reset" type="button">New meeting</button>
+  </div>
+
+  <footer>
+    Unofficial and just for fun. Not affiliated with the City of Portland.<br>
+    From the <a href="./">Portland City Council Monitor</a>.
+  </footer>
+</main>
+
+<script>
+  // One fixed card. Order is row by row, 4 per row.
+  // who: shown under the text. open: true = square not yet decided.
+  const SQUARES = [
+    { open: true },
+    { txt: "Tie vote",                              who: "Anyone" },
+    { txt: "Tells a joke", who: "Novick" },
+    { txt: "Technical difficulties",                who: "Anyone" },
+
+    { open: true },
+    { txt: "Says “community engagement”", who: "Avalos" },
+    { open: true },
+    { txt: "Agree on something", who: "Morillo + Zimmerman" },
+
+    { txt: "Says “data\u2011driven”", who: "Anyone" },
+    { txt: "Disruption or unruly conduct",          who: "Anyone" },
+    { open: true },
+    { txt: "Cites a precise code section", who: "Kanal" },
+
+    { open: true },
+    { open: true },
+    { txt: "References economic theory",            who: "Green" },
+    { txt: "Off-topic public testimony",            who: "Anyone" }
+  ];
+
+  const LINES = [
+    [0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],   // rows
+    [0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],   // columns
+    [0,5,10,15],[3,6,9,12],                          // diagonals
+    [0,3,12,15]                                      // four corners
+  ];
+
+  const KEY = "pdx-council-bingo-v1";
+  const card = document.getElementById("card");
+  const statusEl = document.getElementById("status");
+
+  function load() {
+    try { const v = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(v) && v.length === 16) return v; } catch (e) {}
+    return new Array(16).fill(false);
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(marked)); } catch (e) {} }
+
+  let marked = load();
+  SQUARES.forEach((s, i) => { if (s.open) marked[i] = false; });
+
+  const cells = SQUARES.map((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sq" + (s.open ? " open" : "");
+    b.setAttribute("role", "gridcell");
+    if (s.open) {
+      b.disabled = true;
+      b.innerHTML = '<span class="txt">Coming soon</span>';
+      b.setAttribute("aria-label", "Open square, not yet decided");
+    } else {
+      b.innerHTML = '<span class="who"></span><span class="txt"></span>';
+      if (s.who === "Anyone") b.querySelector(".who").classList.add("anyone");
+      b.querySelector(".txt").textContent = s.txt;
+      b.querySelector(".who").textContent = s.who;
+      b.addEventListener("click", () => { marked[i] = !marked[i]; save(); render(); });
+    }
+    card.appendChild(b);
+    return b;
+  });
+
+  let hadBingo = false;
+  function render() {
+    const winning = new Set();
+    LINES.forEach(line => { if (line.every(i => marked[i])) line.forEach(i => winning.add(i)); });
+    cells.forEach((c, i) => {
+      c.classList.toggle("marked", !!marked[i]);
+      c.classList.toggle("win", winning.has(i));
+      if (!SQUARES[i].open) c.setAttribute("aria-pressed", marked[i] ? "true" : "false");
+    });
+    const count = marked.filter(Boolean).length;
+    if (winning.size) {
+      statusEl.textContent = "BINGO!";
+      statusEl.className = "status bingo";
+      if (!hadBingo && navigator.vibrate) { try { navigator.vibrate([80, 60, 120]); } catch (e) {} }
+    } else {
+      statusEl.textContent = count ? count + " marked" : "";
+      statusEl.className = "status";
+    }
+    hadBingo = winning.size > 0;
+  }
+
+  document.getElementById("reset").addEventListener("click", () => {
+    marked = new Array(16).fill(false); save(); render();
+  });
+
+  document.getElementById("share").addEventListener("click", async () => {
+    const data = { title: "Portland City Council Bingo", text: "Playing Portland City Council Bingo during the meeting:", url: location.href };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(location.href);
+      statusEl.textContent = "Link copied"; statusEl.className = "status";
+    } catch (e) {}
+  });
+
+  render();
+</script>
+</body>
+</html>
