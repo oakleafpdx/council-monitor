@@ -45,16 +45,17 @@
   }
   .sq:active { transform: scale(0.97); }
   .sq .who { font-size: clamp(0.66rem, 2.9vw, 0.9rem); font-weight: 800; color: var(--brand); text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.1; }
-  .sq .who.anyone { font-weight: 600; color: var(--muted); font-size: clamp(0.52rem, 2.2vw, 0.7rem); }
+  .sq .txt.solo { margin-top: 0; font-size: clamp(0.66rem, 2.9vw, 0.9rem); font-weight: 700; color: var(--brand); }
+  .sq.marked .txt.solo, .sq.win .txt.solo { color: #ffffff; }
   .sq .txt { margin-top: 4px; font-size: clamp(0.6rem, 2.6vw, 0.82rem); line-height: 1.15; font-weight: 500; }
   .sq.marked { background: var(--mark); color: var(--mark-ink); }
-  .sq.marked .who, .sq.marked .who.anyone { color: #ffffff; }
+  .sq.marked .who { color: #ffffff; }
   .sq.marked::after {
     content: "\2713"; position: absolute; top: 3px; right: 6px;
     font-size: 0.75rem; font-weight: 700; opacity: .85; pointer-events: none;
   }
   .sq.win { background: var(--win); color: #fff; }
-  .sq.win .who, .sq.win .who.anyone { color: #ffffff; }
+  .sq.win .who { color: #ffffff; }
   .sq.open { background: var(--open); color: var(--muted); cursor: default; border: 1.5px dashed #b9b4a6; }
   .sq.open .txt { font-weight: 500; font-style: italic; }
 
@@ -100,24 +101,24 @@
   // who: shown under the text. open: true = square not yet decided.
   const SQUARES = [
     { open: true },
-    { txt: "Tie vote",                              who: "Anyone" },
+    { txt: "Tie vote" },
     { txt: "Tells a joke", who: "Novick" },
-    { txt: "Technical difficulties",                who: "Anyone" },
+    { txt: "Technical difficulties" },
 
     { open: true },
     { txt: "Says “community engagement”", who: "Avalos" },
     { open: true },
     { txt: "Agree on something", who: "Morillo + Zimmerman" },
 
-    { txt: "Says “data\u2011driven”", who: "Anyone" },
-    { txt: "Disruption or unruly conduct",          who: "Anyone" },
+    { txt: "\u201CData\u2011driven\u201D" },
+    { txt: "Disruption or unruly conduct" },
     { open: true },
     { txt: "Cites a precise code section", who: "Kanal" },
 
     { open: true },
     { open: true },
     { txt: "References economic theory",            who: "Green" },
-    { txt: "Off-topic public testimony",            who: "Anyone" }
+    { txt: "Off-topic public testimony" }
   ];
 
   const LINES = [
@@ -150,10 +151,13 @@
       b.innerHTML = '<span class="txt">Coming soon</span>';
       b.setAttribute("aria-label", "Open square, not yet decided");
     } else {
-      b.innerHTML = '<span class="who"></span><span class="txt"></span>';
-      if (s.who === "Anyone") b.querySelector(".who").classList.add("anyone");
+      if (s.who) {
+        b.innerHTML = '<span class="who"></span><span class="txt"></span>';
+        b.querySelector(".who").textContent = s.who;
+      } else {
+        b.innerHTML = '<span class="txt solo"></span>';
+      }
       b.querySelector(".txt").textContent = s.txt;
-      b.querySelector(".who").textContent = s.who;
       b.addEventListener("click", () => { marked[i] = !marked[i]; save(); render(); });
     }
     card.appendChild(b);
